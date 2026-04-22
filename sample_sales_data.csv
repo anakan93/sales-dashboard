@@ -1,0 +1,48 @@
+date,region,product,salesperson,units_sold,unit_price,revenue,target
+2024-01-05,NSW,Software License,Alice Chen,12,4500,54000,50000
+2024-01-08,VIC,Consulting,Bob Smith,3,8000,24000,30000
+2024-01-12,QLD,Software License,Carol White,8,4500,36000,40000
+2024-01-15,NSW,Support Plan,Alice Chen,20,1200,24000,20000
+2024-01-19,WA,Consulting,David Lee,4,8000,32000,30000
+2024-01-22,VIC,Software License,Bob Smith,15,4500,67500,60000
+2024-01-26,NSW,Training,Alice Chen,6,2500,15000,20000
+2024-01-30,QLD,Support Plan,Carol White,18,1200,21600,20000
+2024-02-03,VIC,Consulting,Bob Smith,5,8000,40000,35000
+2024-02-07,NSW,Software License,Alice Chen,10,4500,45000,50000
+2024-02-11,WA,Training,David Lee,4,2500,10000,15000
+2024-02-14,QLD,Software License,Carol White,14,4500,63000,55000
+2024-02-18,VIC,Support Plan,Bob Smith,22,1200,26400,25000
+2024-02-21,NSW,Consulting,Alice Chen,2,8000,16000,30000
+2024-02-25,WA,Software License,David Lee,9,4500,40500,40000
+2024-02-28,QLD,Training,Carol White,7,2500,17500,20000
+2024-03-04,NSW,Software License,Alice Chen,18,4500,81000,70000
+2024-03-08,VIC,Consulting,Bob Smith,6,8000,48000,40000
+2024-03-12,QLD,Support Plan,Carol White,25,1200,30000,25000
+2024-03-15,WA,Software License,David Lee,11,4500,49500,45000
+2024-03-19,NSW,Training,Alice Chen,8,2500,20000,20000
+2024-03-22,VIC,Software License,Bob Smith,20,4500,90000,75000
+2024-03-26,QLD,Consulting,Carol White,3,8000,24000,30000
+2024-03-30,WA,Support Plan,David Lee,15,1200,18000,20000
+2024-04-03,NSW,Software License,Alice Chen,7,4500,31500,50000
+2024-04-07,VIC,Training,Bob Smith,5,2500,12500,20000
+2024-04-11,QLD,Software License,Carol White,16,4500,72000,65000
+2024-04-15,NSW,Consulting,Alice Chen,4,8000,32000,35000
+2024-04-19,WA,Software License,David Lee,13,4500,58500,50000
+2024-04-22,VIC,Support Plan,Bob Smith,28,1200,33600,30000
+2024-04-26,QLD,Training,Carol White,9,2500,22500,20000
+2024-04-30,NSW,Software License,Alice Chen,22,4500,99000,80000
+2024-05-04,VIC,Consulting,Bob Smith,7,8000,56000,50000
+2024-05-08,QLD,Software License,Carol White,11,4500,49500,55000
+2024-05-12,WA,Support Plan,David Lee,20,1200,24000,22000
+2024-05-16,NSW,Training,Alice Chen,10,2500,25000,22000
+2024-05-20,VIC,Software License,Bob Smith,17,4500,76500,70000
+2024-05-24,QLD,Consulting,Carol White,2,8000,16000,25000
+2024-05-28,WA,Software License,David Lee,8,4500,36000,40000
+2024-06-01,NSW,Software License,Alice Chen,25,4500,112500,90000
+2024-06-05,VIC,Support Plan,Bob Smith,30,1200,36000,30000
+2024-06-09,QLD,Training,Carol White,12,2500,30000,25000
+2024-06-13,WA,Consulting,David Lee,5,8000,40000,35000
+2024-06-17,NSW,Consulting,Alice Chen,6,8000,48000,45000
+2024-06-21,VIC,Software License,Bob Smith,23,4500,103500,85000
+2024-06-25,QLD,Software License,Carol White,19,4500,85500,75000
+2024-06-30,WA,Support Plan,David Lee,18,1200,21600,20000

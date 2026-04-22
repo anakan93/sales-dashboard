@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SalesFlow — Revenue Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --ink: #0e1117;
+      --ink2: #161c27;
+      --ink3: #1e2736;
+      --line: #2a3a52;
+      --gold: #f0c040;
+      --gold2: #e8a820;
+      --teal: #2de0c8;
+      --rose: #ff6b8a;
+      --sky: #60b8ff;
+      --muted: #5a7a9a;
+      --text: #d0e4f4;
+      --serif: 'DM Serif Display', Georgia, serif;
+      --mono: 'DM Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--ink);
+      color: var(--text);
+      font-family: var(--mono);
+      min-height: 100vh;
+    }
+
+    /* Subtle noise texture */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ── HEADER ── */
+    header {
+      padding: 2.5rem 3rem 2rem;
+      border-bottom: 1px solid var(--line);
+      display: flex; align-items: flex-end; justify-content: space-between;
+      position: relative; z-index: 1;
+    }
+
+    .brand h1 {
+      font-family: var(--serif);
+      font-size: 2.4rem;
+      color: var(--gold);
+      letter-spacing: -0.5px;
+      line-height: 1;
+    }
+
+    .brand p {
+      font-size: 0.7rem;
+      letter-spacing: 3px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-top: 6px;
+    }
+
+    .upload-zone {
+      display: flex; gap: 1rem; align-items: center;
+    }
+
+    .btn {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 0.7rem 1.4rem;
+      border-radius: 4px;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+    }
+
+    .btn-gold {
+      background: var(--gold);
+      color: var(--ink);
+      font-weight: 500;
+    }
+    .btn-gold:hover { background: var(--gold2); }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--muted);
+    }
+    .btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    #file-input { display: none; }
+
+    /* ── LANDING STATE ── */
+    #landing {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 70vh; text-align: center; padding: 3rem;
+      position: relative; z-index: 1;
+    }
+
+    #landing h2 {
+      font-family: var(--serif);
+      font-size: 2rem;
+      color: var(--text);
+      margin-bottom: 1rem;
+    }
+
+    #landing p {
+      color: var(--muted);
+      font-size: 0.82rem;
+      max-width: 420px;
+      line-height: 1.8;
+      margin-bottom: 2rem;
+    }
+
+    .drop-zone {
+      border: 2px dashed var(--line);
+      border-radius: 12px;
+      padding: 3rem 4rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 1.5rem;
+    }
+
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: var(--gold);
+      background: rgba(240,192,64,0.04);
+    }
+
+    .drop-icon { font-size: 3rem; margin-bottom: 1rem; }
+
+    .drop-zone p { font-size: 0.78rem; color: var(--muted); margin: 0; }
+    .drop-zone strong { color: var(--gold); }
+
+    /* ── DASHBOARD ── */
+    #dashboard { display: none; position: relative; z-index: 1; }
+
+    .dash-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.5rem 3rem;
+      border-bottom: 1px solid var(--line);
+      background: var(--ink2);
+    }
+
+    .dash-meta {
+      font-size: 0.72rem;
+      color: var(--muted);
+      letter-spacing: 1px;
+    }
+
+    .dash-meta strong { color: var(--teal); }
+
+    .dash-actions { display: flex; gap: 0.8rem; }
+
+    /* KPI Cards */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .kpi {
+      padding: 2rem 2.5rem;
+      border-right: 1px solid var(--line);
+      position: relative;
+      overflow: hidden;
+      transition: background 0.2s;
+    }
+
+    .kpi:last-child { border-right: none; }
+    .kpi:hover { background: var(--ink2); }
+
+    .kpi::before {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 2px;
+      transform: scaleX(0);
+      transition: transform 0.3s;
+    }
+
+    .kpi:hover::before { transform: scaleX(1); }
+    .kpi:nth-child(1)::before { background: var(--gold); }
+    .kpi:nth-child(2)::before { background: var(--teal); }
+    .kpi:nth-child(3)::before { background: var(--rose); }
+    .kpi:nth-child(4)::before { background: var(--sky); }
+
+    .kpi-label {
+      font-size: 0.65rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.6rem;
+    }
+
+    .kpi-value {
+      font-family: var(--serif);
+      font-size: 2.2rem;
+      line-height: 1;
+      margin-bottom: 0.4rem;
+    }
+
+    .kpi-sub {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    /* Charts */
+    .charts-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .chart-block {
+      padding: 2rem 2.5rem;
+      border-right: 1px solid var(--line);
+    }
+
+    .chart-block:last-child { border-right: none; }
+
+    .chart-title {
+      font-size: 0.65rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    .chart-title::before {
+      content: '';
+      display: inline-block;
+      width: 20px; height: 2px;
+      background: var(--gold);
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 240px;
+    }
+
+    /* Bottom row */
+    .bottom-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 0;
+    }
+
+    /* Anomalies */
+    .anomaly-list {
+      display: flex; flex-direction: column; gap: 0.6rem;
+      max-height: 320px; overflow-y: auto;
+    }
+
+    .anomaly-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 0.75rem 1rem;
+      background: var(--ink3);
+      border-radius: 4px;
+      font-size: 0.78rem;
+      line-height: 1.5;
+      border-left: 3px solid transparent;
+      animation: slideIn 0.3s ease forwards;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-8px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .anomaly-high { border-left-color: var(--rose); }
+    .anomaly-medium { border-left-color: var(--gold); }
+    .anomaly-info { border-left-color: var(--sky); }
+    .anomaly-success { border-left-color: var(--teal); }
+
+    .anomaly-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+
+    /* Leaderboard */
+    .leader-row {
+      display: flex; align-items: center; gap: 1rem;
+      padding: 0.8rem 0;
+      border-bottom: 1px solid var(--line);
+      animation: slideIn 0.3s ease forwards;
+    }
+
+    .leader-row:last-child { border-bottom: none; }
+
+    .leader-rank {
+      font-family: var(--serif);
+      font-size: 1.2rem;
+      color: var(--muted);
+      width: 28px; flex-shrink: 0;
+    }
+
+    .leader-rank.top { color: var(--gold); }
+
+    .leader-info { flex: 1; }
+    .leader-name { font-size: 0.85rem; color: var(--text); font-weight: 500; }
+    .leader-rev { font-size: 0.7rem; color: var(--muted); }
+
+    .leader-bar-wrap { width: 80px; }
+    .leader-bar-bg { height: 4px; background: var(--ink3); border-radius: 2px; overflow: hidden; }
+    .leader-bar-fill { height: 100%; border-radius: 2px; transition: width 1s ease; }
+
+    .leader-pct {
+      font-size: 0.75rem;
+      width: 42px; text-align: right; flex-shrink: 0;
+    }
+
+    /* Product table */
+    .prod-row {
+      display: flex; align-items: center; gap: 1rem;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.8rem;
+    }
+
+    .prod-row:last-child { border-bottom: none; }
+    .prod-name { flex: 1; color: var(--text); }
+    .prod-rev { color: var(--gold); font-weight: 500; }
+
+    /* Email modal */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.8);
+      z-index: 100;
+      align-items: center; justify-content: center;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--ink2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 2.5rem;
+      width: 480px;
+      max-width: 90vw;
+    }
+
+    .modal h3 {
+      font-family: var(--serif);
+      font-size: 1.4rem;
+      color: var(--gold);
+      margin-bottom: 0.5rem;
+    }
+
+    .modal p { font-size: 0.78rem; color: var(--muted); margin-bottom: 1.5rem; line-height: 1.7; }
+
+    .modal input[type="email"] {
+      width: 100%;
+      background: var(--ink3);
+      border: 1px solid var(--line);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      padding: 0.85rem 1rem;
+      border-radius: 4px;
+      outline: none;
+      margin-bottom: 1rem;
+      transition: border-color 0.2s;
+    }
+
+    .modal input:focus { border-color: var(--gold); }
+
+    .modal-btns { display: flex; gap: 0.8rem; justify-content: flex-end; }
+
+    .preview-box {
+      margin-top: 1.5rem;
+      background: var(--ink3);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1rem;
+      max-height: 300px; overflow-y: auto;
+      font-size: 0.72rem;
+    }
+
+    .toast {
+      position: fixed; bottom: 2rem; right: 2rem;
+      background: var(--ink2);
+      border: 1px solid var(--teal);
+      color: var(--teal);
+      padding: 0.8rem 1.5rem;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      letter-spacing: 1px;
+      z-index: 200;
+      transform: translateY(80px);
+      transition: transform 0.3s ease;
+    }
+
+    .toast.show { transform: translateY(0); }
+
+    .loading-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(14,17,23,0.9);
+      z-index: 50;
+      align-items: center; justify-content: center;
+      flex-direction: column; gap: 1rem;
+    }
+
+    .loading-overlay.show { display: flex; }
+    .loading-overlay p { font-size: 0.75rem; letter-spacing: 3px; color: var(--gold); text-transform: uppercase; }
+
+    .spinner {
+      width: 40px; height: 40px;
+      border: 2px solid var(--line);
+      border-top-color: var(--gold);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>SalesFlow</h1>
+    <p>// Revenue Intelligence Dashboard</p>
+  </div>
+  <div class="upload-zone">
+    <input type="file" id="file-input" accept=".csv"/>
+    <button class="btn btn-outline" onclick="document.getElementById('file-input').click()">↑ Upload CSV</button>
+    <button class="btn btn-gold" onclick="loadSample()">Load Sample Data</button>
+  </div>
+</header>
+
+<!-- LANDING -->
+<div id="landing">
+  <h2>Drop your sales data.<br>Get instant intelligence.</h2>
+  <p>Upload a CSV file with columns: date, region, product, salesperson, units_sold, unit_price, revenue, target</p>
+  <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+    <div class="drop-icon">📊</div>
+    <p><strong>Click to upload</strong> or drag & drop your CSV</p>
+    <p style="margin-top:8px;font-size:0.7rem;">Supported format: .csv</p>
+  </div>
+  <button class="btn btn-outline" onclick="loadSample()" style="font-size:0.8rem;">
+    → Try with sample data instead
+  </button>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <div class="dash-header">
+    <div class="dash-meta">
+      <strong id="dash-rows">0</strong> transactions loaded ·
+      <strong id="dash-range">—</strong>
+    </div>
+    <div class="dash-actions">
+      <button class="btn btn-outline" onclick="openEmailModal()">✉ Email Report</button>
+      <button class="btn btn-outline" onclick="resetDashboard()">↺ New File</button>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpis">
+    <div class="kpi">
+      <div class="kpi-label">Total Revenue</div>
+      <div class="kpi-value" id="kpi-revenue" style="color:var(--gold)">—</div>
+      <div class="kpi-sub" id="kpi-revenue-sub">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Target Achievement</div>
+      <div class="kpi-value" id="kpi-achievement" style="color:var(--teal)">—</div>
+      <div class="kpi-sub" id="kpi-target-sub">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Units Sold</div>
+      <div class="kpi-value" id="kpi-units" style="color:var(--rose)">—</div>
+      <div class="kpi-sub">total units across all products</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Transactions</div>
+      <div class="kpi-value" id="kpi-rows" style="color:var(--sky)">—</div>
+      <div class="kpi-sub" id="kpi-rows-sub">—</div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-row">
+    <div class="chart-block">
+      <div class="chart-title">Monthly Revenue vs Target</div>
+      <div class="chart-wrap"><canvas id="chart-monthly"></canvas></div>
+    </div>
+    <div class="chart-block">
+      <div class="chart-title">Revenue by Region</div>
+      <div class="chart-wrap"><canvas id="chart-region"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Bottom row -->
+  <div class="bottom-row">
+    <!-- Anomalies -->
+    <div class="chart-block" style="border-right:1px solid var(--line);padding:2rem 2.5rem;">
+      <div class="chart-title">Alerts & Anomalies</div>
+      <div class="anomaly-list" id="anomaly-list"></div>
+    </div>
+
+    <!-- Leaderboard -->
+    <div class="chart-block" style="border-right:1px solid var(--line);padding:2rem 2.5rem;">
+      <div class="chart-title">Sales Leaderboard</div>
+      <div id="leaderboard"></div>
+    </div>
+
+    <!-- Products -->
+    <div class="chart-block" style="padding:2rem 2.5rem;">
+      <div class="chart-title">Revenue by Product</div>
+      <div id="product-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Email Modal -->
+<div class="modal-overlay" id="email-modal">
+  <div class="modal">
+    <h3>Email Report</h3>
+    <p>Send a formatted HTML summary report to any email address. Includes KPIs, anomalies, and the sales leaderboard.</p>
+    <input type="email" id="report-email" placeholder="recipient@example.com"/>
+    <div class="modal-btns">
+      <button class="btn btn-outline" onclick="closeEmailModal()">Cancel</button>
+      <button class="btn btn-gold" onclick="sendReport()">Send Report</button>
+    </div>
+    <div id="email-preview" class="preview-box" style="display:none;"></div>
+  </div>
+</div>
+
+<!-- Loading -->
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <p>Processing data...</p>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  let currentAnalytics = null;
+  let monthlyChart = null, regionChart = null;
+
+  Chart.defaults.color = '#5a7a9a';
+  Chart.defaults.font.family = "'DM Mono', monospace";
+  Chart.defaults.font.size = 11;
+
+  // ── FILE HANDLING ──
+  document.getElementById('file-input').addEventListener('change', e => {
+    if (e.target.files[0]) uploadFile(e.target.files[0]);
+  });
+
+  const dropZone = document.getElementById('drop-zone');
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault(); dropZone.classList.remove('drag-over');
+    if (e.dataTransfer.files[0]) uploadFile(e.dataTransfer.files[0]);
+  });
+
+  async function uploadFile(file) {
+    showLoading(true);
+    const form = new FormData();
+    form.append('file', file);
+    try {
+      const res = await fetch('/api/upload', { method: 'POST', body: form });
+      const data = await res.json();
+      if (data.error) { showToast('⚠ ' + data.error); return; }
+      renderDashboard(data.analytics, data.rows);
+    } catch(e) {
+      showToast('⚠ Upload failed: ' + e.message);
+    } finally { showLoading(false); }
+  }
+
+  async function loadSample() {
+    showLoading(true);
+    try {
+      const res = await fetch('/api/load-sample', { method: 'POST' });
+      const data = await res.json();
+      if (data.error) { showToast('⚠ ' + data.error); return; }
+      renderDashboard(data.analytics, data.rows);
+    } catch(e) {
+      showToast('⚠ ' + e.message);
+    } finally { showLoading(false); }
+  }
+
+  // ── RENDER ──
+  function renderDashboard(analytics, rowCount) {
+    currentAnalytics = analytics;
+    const s = analytics.summary;
+
+    document.getElementById('landing').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'block';
+
+    document.getElementById('dash-rows').textContent = rowCount;
+    document.getElementById('dash-range').textContent = s.date_range;
+
+    // KPIs
+    document.getElementById('kpi-revenue').textContent = '$' + s.total_revenue.toLocaleString();
+    document.getElementById('kpi-revenue-sub').textContent = 'target: $' + s.total_target.toLocaleString();
+    const achColor = s.achievement_pct >= 100 ? 'var(--teal)' : s.achievement_pct >= 80 ? 'var(--gold)' : 'var(--rose)';
+    document.getElementById('kpi-achievement').style.color = achColor;
+    document.getElementById('kpi-achievement').textContent = s.achievement_pct + '%';
+    document.getElementById('kpi-target-sub').textContent = s.achievement_pct >= 100 ? '✓ target exceeded' : 'of revenue target met';
+    document.getElementById('kpi-units').textContent = s.total_units.toLocaleString();
+    document.getElementById('kpi-rows').textContent = rowCount;
+    document.getElementById('kpi-rows-sub').textContent = 'data points loaded';
+
+    // Charts
+    renderMonthlyChart(analytics.monthly);
+    renderRegionChart(analytics.by_region);
+    renderAnomalies(analytics.anomalies);
+    renderLeaderboard(analytics.leaderboard);
+    renderProducts(analytics.by_product);
+  }
+
+  function renderMonthlyChart(data) {
+    if (monthlyChart) monthlyChart.destroy();
+    const ctx = document.getElementById('chart-monthly').getContext('2d');
+    monthlyChart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: data.labels,
+        datasets: [
+          {
+            label: 'Revenue',
+            data: data.revenue,
+            backgroundColor: 'rgba(240,192,64,0.7)',
+            borderColor: '#f0c040',
+            borderWidth: 1,
+            borderRadius: 3,
+          },
+          {
+            label: 'Target',
+            data: data.target,
+            type: 'line',
+            borderColor: '#2de0c8',
+            borderWidth: 2,
+            borderDash: [4,4],
+            pointRadius: 3,
+            pointBackgroundColor: '#2de0c8',
+            fill: false,
+            tension: 0.3,
+          }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'top', labels: { boxWidth: 12, padding: 16 } } },
+        scales: {
+          x: { grid: { color: 'rgba(42,58,82,0.5)' }, ticks: { maxRotation: 45 } },
+          y: { grid: { color: 'rgba(42,58,82,0.5)' }, ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'k' } }
+        }
+      }
+    });
+  }
+
+  function renderRegionChart(data) {
+    if (regionChart) regionChart.destroy();
+    const ctx = document.getElementById('chart-region').getContext('2d');
+    const colors = ['#f0c040','#2de0c8','#ff6b8a','#60b8ff','#a78bfa'];
+    regionChart = new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: data.labels,
+        datasets: [{
+          data: data.values,
+          backgroundColor: colors.slice(0, data.labels.length),
+          borderColor: '#0e1117',
+          borderWidth: 3,
+          hoverOffset: 8
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { boxWidth: 10, padding: 12 } },
+          tooltip: { callbacks: { label: ctx => ` $${ctx.raw.toLocaleString()}` } }
+        },
+        cutout: '65%'
+      }
+    });
+  }
+
+  function renderAnomalies(anomalies) {
+    const el = document.getElementById('anomaly-list');
+    if (!anomalies || anomalies.length === 0) {
+      el.innerHTML = '<div style="color:var(--muted);font-size:0.78rem;padding:1rem 0;">No anomalies detected.</div>';
+      return;
+    }
+    el.innerHTML = anomalies.map((a, i) => `
+      <div class="anomaly-item anomaly-${a.severity}" style="animation-delay:${i*0.08}s">
+        <span class="anomaly-icon">${a.icon}</span>
+        <span>${a.message}</span>
+      </div>
+    `).join('');
+  }
+
+  function renderLeaderboard(leaders) {
+    const el = document.getElementById('leaderboard');
+    const colors = ['var(--gold)', 'var(--teal)', 'var(--sky)', 'var(--rose)'];
+    el.innerHTML = leaders.map((p, i) => {
+      const color = colors[i] || 'var(--muted)';
+      const barW = Math.min(p.achievement, 100);
+      return `
+        <div class="leader-row" style="animation-delay:${i*0.1}s">
+          <div class="leader-rank ${i === 0 ? 'top' : ''}">${i + 1}</div>
+          <div class="leader-info">
+            <div class="leader-name">${p.name}</div>
+            <div class="leader-rev">$${p.revenue.toLocaleString()} · ${p.units} units</div>
+          </div>
+          <div class="leader-bar-wrap">
+            <div class="leader-bar-bg">
+              <div class="leader-bar-fill" style="width:${barW}%;background:${color}"></div>
+            </div>
+          </div>
+          <div class="leader-pct" style="color:${color}">${p.achievement}%</div>
+        </div>`;
+    }).join('');
+  }
+
+  function renderProducts(data) {
+    const el = document.getElementById('product-list');
+    const maxVal = Math.max(...data.values);
+    const colors = ['var(--gold)', 'var(--teal)', 'var(--sky)', 'var(--rose)'];
+    el.innerHTML = data.labels.map((label, i) => `
+      <div class="prod-row">
+        <div style="width:8px;height:8px;border-radius:50%;background:${colors[i]||'var(--muted)'};flex-shrink:0;"></div>
+        <div class="prod-name">${label}</div>
+        <div class="prod-rev">$${data.values[i].toLocaleString()}</div>
+      </div>
+    `).join('');
+  }
+
+  // ── EMAIL ──
+  function openEmailModal() {
+    if (!currentAnalytics) { showToast('Load data first'); return; }
+    document.getElementById('email-modal').classList.add('open');
+  }
+
+  function closeEmailModal() {
+    document.getElementById('email-modal').classList.remove('open');
+    document.getElementById('email-preview').style.display = 'none';
+    document.getElementById('report-email').value = '';
+  }
+
+  async function sendReport() {
+    const email = document.getElementById('report-email').value.trim();
+    if (!email) { showToast('Enter an email address'); return; }
+    showLoading(true);
+    try {
+      const res = await fetch('/api/send-report', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ email, analytics: currentAnalytics })
+      });
+      const data = await res.json();
+      showLoading(false);
+      if (data.error) { showToast('⚠ ' + data.error); return; }
+      if (data.preview) {
+        const preview = document.getElementById('email-preview');
+        preview.style.display = 'block';
+        preview.innerHTML = data.html;
+        showToast('✓ Preview generated — configure SMTP to send real emails');
+      } else {
+        showToast('✓ Report sent to ' + email);
+        closeEmailModal();
+      }
+    } catch(e) {
+      showLoading(false);
+      showToast('⚠ ' + e.message);
+    }
+  }
+
+  function resetDashboard() {
+    document.getElementById('dashboard').style.display = 'none';
+    document.getElementById('landing').style.display = 'flex';
+    document.getElementById('file-input').value = '';
+    currentAnalytics = null;
+    if (monthlyChart) monthlyChart.destroy();
+    if (regionChart) regionChart.destroy();
+  }
+
+  function showLoading(v) {
+    document.getElementById('loading').classList.toggle('show', v);
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3500);
+  }
+</script>
+</body>
+</html>
